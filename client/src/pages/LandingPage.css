@@ -20,6 +20,13 @@
 }
 
 .landing-access-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  line-height: 1;
+  text-indent: 0.08em;
+  white-space: nowrap;
   height: 44px;
   padding: 0 28px;
   border-radius: 9999px;

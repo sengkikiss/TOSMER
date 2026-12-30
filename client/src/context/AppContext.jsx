@@ -17,11 +17,13 @@ const GUEST_USER = {
   displayName: 'Guest Viewer',
   email: '',
   photoURL: '',
+  role: 'guest',
   isGuest: true,
 };
 
 export function AppProvider({ children }) {
   const [user, setUser] = useState(GUEST_USER);
+  const [authReady, setAuthReady] = useState(!isFirebaseClientConfigured || !auth);
   const [movies, setMovies] = useState([]);
   const [loadingMovies, setLoadingMovies] = useState(true);
   const [myList, setMyList] = useState([]);
@@ -44,24 +46,47 @@ export function AppProvider({ children }) {
     }, 3200);
   }, []);
 
-  // Listen to Firebase Auth state if configured
+  // Listen to Firebase Auth state and sync user profile + role (admin | user)
   useEffect(() => {
-    if (!isFirebaseClientConfigured || !auth) return undefined;
-    const unsub = onAuthStateChanged(auth, (fbUser) => {
+    if (!isFirebaseClientConfigured || !auth) {
+      setAuthReady(true);
+      return undefined;
+    }
+    const unsub = onAuthStateChanged(auth, async (fbUser) => {
       if (fbUser) {
-        setUser({
+        const provider = fbUser.providerData?.[0]?.providerId || '';
+        const baseUser = {
           uid: fbUser.uid,
           displayName: fbUser.displayName || fbUser.email?.split('@')[0] || 'Member',
           email: fbUser.email || '',
           photoURL: fbUser.photoURL || '',
+          provider,
+          role: 'user',
           isGuest: false,
-        });
+        };
+        setUser(baseUser);
+        try {
+          const res = await api.syncUser(baseUser);
+          if (res?.user) {
+            setUser((prev) =>
+              prev.uid === fbUser.uid
+                ? { ...prev, ...res.user, isGuest: false }
+                : prev
+            );
+          }
+        } catch (err) {
+          console.warn('Could not sync user role:', err.message);
+        }
       } else {
         setUser(GUEST_USER);
       }
+      setAuthReady(true);
     });
     return () => unsub();
   }, []);
+
+  const isAuthenticated = !user.isGuest;
+  const isAdmin = user.role === 'admin';
 
   const refreshCatalog = useCallback(async () => {
     try {
@@ -105,7 +130,6 @@ export function AppProvider({ children }) {
   const toggleMyList = useCallback(
     async (movieId) => {
       const exists = myList.includes(movieId);
-      // Optimistic update
       setMyList((prev) => (exists ? prev.filter((id) => id !== movieId) : [movieId, ...prev]));
       try {
         const res = exists
@@ -114,7 +138,6 @@ export function AppProvider({ children }) {
         setMyList(res.ids || []);
         showToast(exists ? 'Removed from My List' : 'Added to My List', 'success');
       } catch (err) {
-        // Revert
         setMyList((prev) => (exists ? [movieId, ...prev] : prev.filter((id) => id !== movieId)));
         showToast(err.message || 'Could not update My List', 'error');
       }
@@ -134,10 +157,17 @@ export function AppProvider({ children }) {
     [user.uid]
   );
 
-  const openAddMovie = useCallback((movie = null) => {
-    setEditingMovie(movie);
-    setAddMovieOpen(true);
-  }, []);
+  const openAddMovie = useCallback(
+    (movie = null) => {
+      if (!isAdmin) {
+        showToast('Admin access required to manage movies.', 'error');
+        return;
+      }
+      setEditingMovie(movie);
+      setAddMovieOpen(true);
+    },
+    [isAdmin, showToast]
+  );
 
   const closeAddMovie = useCallback(() => {
     setAddMovieOpen(false);
@@ -172,7 +202,9 @@ export function AppProvider({ children }) {
     if (auth && !user.isGuest) {
       await signOut(auth);
       showToast('Signed out', 'info');
+      return true;
     }
+    return false;
   };
 
   // Derive Continue Watching cards sorted by latest updatedAt
@@ -189,6 +221,9 @@ export function AppProvider({ children }) {
     <AppContext.Provider
       value={{
         user,
+        authReady,
+        isAuthenticated,
+        isAdmin,
         movies,
         loadingMovies,
         myList,

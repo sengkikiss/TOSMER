@@ -21,6 +21,7 @@ function ensureLocalDb() {
       watchProgress: {
         'guest-user': { ...seedGuestProgress },
       },
+      users: {},
     };
     fs.writeFileSync(DB_FILE, JSON.stringify(initial, null, 2), 'utf-8');
     return initial;
@@ -32,12 +33,14 @@ function ensureLocalDb() {
     }
     parsed.userLists = parsed.userLists || { 'guest-user': [...seedGuestMyList] };
     parsed.watchProgress = parsed.watchProgress || { 'guest-user': { ...seedGuestProgress } };
+    parsed.users = parsed.users || {};
     return parsed;
   } catch {
     const initial = {
       movies: seedMovies.map((m) => ({ ...m })),
       userLists: { 'guest-user': [...seedGuestMyList] },
       watchProgress: { 'guest-user': { ...seedGuestProgress } },
+      users: {},
     };
     fs.writeFileSync(DB_FILE, JSON.stringify(initial, null, 2), 'utf-8');
     return initial;
@@ -358,4 +361,97 @@ export async function saveUserProgress(userId, entry) {
   };
   writeLocalDb(data);
   return data.watchProgress[userId];
+}
+
+// ---------- User Profiles & Roles (admin | user) ----------
+
+export function getAdminEmails() {
+  const raw = process.env.ADMIN_EMAILS;
+  if (raw && raw.trim()) {
+    return raw
+      .split(',')
+      .map((e) => e.trim().toLowerCase())
+      .filter(Boolean);
+  }
+  return ['bonkuryseng@gmail.com'];
+}
+
+export async function getUserProfile(uid) {
+  if (!uid) return null;
+  if (isFirebaseEnabled && db) {
+    const snap = await db.collection('users').doc(uid).get();
+    return snap.exists ? { uid: snap.id, ...snap.data() } : null;
+  }
+  const data = ensureLocalDb();
+  return data.users[uid] || null;
+}
+
+export async function getAllUsers() {
+  let list = [];
+  if (isFirebaseEnabled && db) {
+    const snap = await db.collection('users').get();
+    list = snap.docs.map((d) => ({ uid: d.id, ...d.data() }));
+  } else {
+    const data = ensureLocalDb();
+    list = Object.values(data.users || {});
+  }
+  return list.sort((a, b) => {
+    if (a.role !== b.role) return a.role === 'admin' ? -1 : 1;
+    return new Date(b.lastLoginAt || 0) - new Date(a.lastLoginAt || 0);
+  });
+}
+
+export async function syncUserProfile({ uid, email = '', displayName = '', photoURL = '', provider = '' }) {
+  if (!uid) throw new Error('uid is required');
+  const normalizedEmail = String(email || '').trim().toLowerCase();
+  const adminEmails = getAdminEmails();
+  const existing = await getUserProfile(uid);
+  const allUsers = await getAllUsers();
+  const hasAnyAdmin = allUsers.some((u) => u.role === 'admin');
+
+  let role = existing?.role || 'user';
+  if (normalizedEmail && adminEmails.includes(normalizedEmail)) {
+    role = 'admin';
+  } else if (!existing && !hasAnyAdmin) {
+    role = 'admin';
+  }
+
+  const now = new Date().toISOString();
+  const profile = {
+    uid,
+    email: email || existing?.email || '',
+    displayName: displayName || existing?.displayName || normalizedEmail.split('@')[0] || 'Member',
+    photoURL: photoURL || existing?.photoURL || '',
+    provider: provider || existing?.provider || '',
+    role,
+    createdAt: existing?.createdAt || now,
+    lastLoginAt: now,
+  };
+
+  if (isFirebaseEnabled && db) {
+    await db.collection('users').doc(uid).set(profile, { merge: true });
+    return profile;
+  }
+  const data = ensureLocalDb();
+  data.users[uid] = profile;
+  writeLocalDb(data);
+  return profile;
+}
+
+export async function updateUserRole(uid, role) {
+  if (!['admin', 'user'].includes(role)) {
+    throw new Error('Role must be "admin" or "user"');
+  }
+  const existing = await getUserProfile(uid);
+  if (!existing) return null;
+  const updated = { ...existing, role, updatedAt: new Date().toISOString() };
+
+  if (isFirebaseEnabled && db) {
+    await db.collection('users').doc(uid).set({ role, updatedAt: updated.updatedAt }, { merge: true });
+    return updated;
+  }
+  const data = ensureLocalDb();
+  data.users[uid] = updated;
+  writeLocalDb(data);
+  return updated;
 }

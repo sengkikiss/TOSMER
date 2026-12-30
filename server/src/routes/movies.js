@@ -10,6 +10,7 @@ import {
   ensureSeeded,
 } from '../services/movieStore.js';
 import { extractYoutubeId, getYoutubeThumbnails } from '../utils/youtube.js';
+import { requireAdmin } from '../middleware/auth.js';
 
 const router = express.Router();
 
@@ -121,8 +122,8 @@ router.get('/', async (req, res, next) => {
   }
 });
 
-// POST /api/movies/seed
-router.post('/seed', async (req, res, next) => {
+// POST /api/movies/seed (Admin only)
+router.post('/seed', requireAdmin, async (req, res, next) => {
   try {
     const result = await ensureSeeded(true);
     res.json({ ok: true, ...result });
@@ -143,8 +144,8 @@ router.get('/:id', async (req, res, next) => {
   }
 });
 
-// POST /api/movies
-router.post('/', async (req, res, next) => {
+// POST /api/movies (Admin only)
+router.post('/', requireAdmin, async (req, res, next) => {
   try {
     if (!req.body?.title || !String(req.body.title).trim()) {
       return res.status(400).json({ error: 'Title is required' });
@@ -157,8 +158,8 @@ router.post('/', async (req, res, next) => {
   }
 });
 
-// PUT /api/movies/:id
-router.put('/:id', async (req, res, next) => {
+// PUT /api/movies/:id (Admin only)
+router.put('/:id', requireAdmin, async (req, res, next) => {
   try {
     const existing = await getMovieById(req.params.id);
     if (!existing) return res.status(404).json({ error: 'Title not found' });
@@ -172,8 +173,8 @@ router.put('/:id', async (req, res, next) => {
   }
 });
 
-// DELETE /api/movies/:id
-router.delete('/:id', async (req, res, next) => {
+// DELETE /api/movies/:id (Admin only)
+router.delete('/:id', requireAdmin, async (req, res, next) => {
   try {
     const deleted = await deleteMovie(req.params.id);
     if (!deleted) return res.status(404).json({ error: 'Title not found' });
