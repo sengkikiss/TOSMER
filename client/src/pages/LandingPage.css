@@ -2,7 +2,7 @@
   min-height: 100vh;
   background: #0A0A0F;
   display: flex;
-  flex-direction: column;
+  flex-direction: column; 
   padding: 24px 64px 0;
   overflow: hidden;
   position: relative;

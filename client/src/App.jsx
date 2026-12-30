@@ -1,5 +1,6 @@
 import React from 'react';
-import { Routes, Route, Navigate, useLocation } from 'react-router-dom';
+import { Routes, Route, Navigate, useLocation, useMatch } from 'react-router-dom';
+import { useApp } from './context/AppContext';
 import Navbar from './components/Navbar';
 import Footer from './components/Footer';
 import AddMovieModal from './components/AddMovieModal';
@@ -13,10 +14,12 @@ import SearchPage from './pages/SearchPage';
 import ManagePage from './pages/ManagePage';
 
 export default function App() {
+  const { authModalOpen } = useApp();
   const location = useLocation();
+  const isLogin = Boolean(useMatch('/login'));
   const isLanding = location.pathname === '/';
   const isPlayer = location.pathname.startsWith('/watch/');
-  const showChrome = !isLanding && !isPlayer;
+  const showChrome = !isLanding && !isLogin && !isPlayer;
 
   return (
     <div className={`app-shell ${showChrome ? 'with-bottom-nav' : ''}`}>
@@ -24,6 +27,7 @@ export default function App() {
       <main className="app-main">
         <Routes>
           <Route path="/" element={<LandingPage />} />
+          <Route path="/login" element={<LandingPage />} />
           <Route path="/home" element={<HomePage />} />
           <Route path="/movies" element={<BrowsePage mode="movies" />} />
           <Route path="/tv" element={<BrowsePage mode="tv" />} />
@@ -37,7 +41,7 @@ export default function App() {
       </main>
       {showChrome && <Footer />}
       <AddMovieModal />
-      <AuthModal />
+      {(authModalOpen || isLogin) && <AuthModal isLoginPage={isLogin} />}
     </div>
   );
 }

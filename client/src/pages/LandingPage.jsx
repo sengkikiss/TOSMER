@@ -62,7 +62,7 @@ function MosaicColumn({ items, className }) {
 }
 
 export default function LandingPage() {
-  const { movies, setAuthModalOpen } = useApp();
+  const { movies } = useApp();
 
   const col1 = buildColumn(movies, [
     'dune-part-two',
@@ -94,13 +94,9 @@ export default function LandingPage() {
         <Link to="/home" aria-label="TOSMERL Home">
           <LandingLogo />
         </Link>
-        <button
-          type="button"
-          className="landing-access-btn"
-          onClick={() => setAuthModalOpen(true)}
-        >
+        <Link to="/login" className="landing-access-btn">
           GET ACCESS
-        </button>
+        </Link>
       </header>
 
       <section className="landing-hero">
