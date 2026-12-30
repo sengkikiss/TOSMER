@@ -1,12 +1,34 @@
+import { auth } from '../config/firebase';
+
 const API_BASE = (import.meta.env.VITE_API_BASE_URL || '').replace(/\/+$/, '');
 
+async function getAuthHeaders() {
+  const current = auth?.currentUser;
+  if (!current) return {};
+  const headers = {
+    'X-User-Uid': current.uid,
+    'X-User-Email': current.email || '',
+  };
+  try {
+    const token = await current.getIdToken();
+    if (token) {
+      headers.Authorization = `Bearer ${token}`;
+    }
+  } catch {
+    // fallback to X-User-* headers
+  }
+  return headers;
+}
+
 async function request(path, options = {}) {
+  const authHeaders = await getAuthHeaders();
   const res = await fetch(`${API_BASE}${path}`, {
+    ...options,
     headers: {
       'Content-Type': 'application/json',
+      ...authHeaders,
       ...(options.headers || {}),
     },
-    ...options,
   });
 
   const data = await res.json().catch(() => ({}));
@@ -84,6 +106,20 @@ export const api = {
 
   resolveYoutube: (url) =>
     request(`/api/youtube/resolve?url=${encodeURIComponent(url)}`),
+
+  syncUser: (payload) =>
+    request('/api/user/sync', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+
+  listUsers: () => request('/api/user/list'),
+
+  updateUserRole: (uid, role) =>
+    request(`/api/user/${encodeURIComponent(uid)}/role`, {
+      method: 'PATCH',
+      body: JSON.stringify({ role }),
+    }),
 
   getMyList: (userId) => request(`/api/user/${encodeURIComponent(userId)}/mylist`),
 

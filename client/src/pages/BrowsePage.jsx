@@ -5,7 +5,7 @@ import PosterCard, { PosterCardSkeleton } from '../components/PosterCard';
 import './BrowsePage.css';
 
 export default function BrowsePage({ mode = 'movies' }) {
-  const { movies, loadingMovies, myList, openAddMovie } = useApp();
+  const { movies, loadingMovies, myList, isAdmin, openAddMovie } = useApp();
   const [genre, setGenre] = useState('all');
   const [year, setYear] = useState('all');
   const [minRating, setMinRating] = useState('all');
@@ -104,14 +104,16 @@ export default function BrowsePage({ mode = 'movies' }) {
           <h1 className="browse-heading">{meta.heading}</h1>
           <p className="browse-subtitle">{meta.subtitle}</p>
         </div>
-        <button
-          type="button"
-          className="btn-secondary browse-add-btn"
-          onClick={() => openAddMovie(null)}
-        >
-          <Plus size={15} />
-          <span>Add YouTube Movie</span>
-        </button>
+        {isAdmin && (
+          <button
+            type="button"
+            className="btn-secondary browse-add-btn"
+            onClick={() => openAddMovie(null)}
+          >
+            <Plus size={15} />
+            <span>Add YouTube Movie</span>
+          </button>
+        )}
       </header>
 
       <div className="filter-bar">

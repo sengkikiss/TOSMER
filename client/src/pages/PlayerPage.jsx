@@ -55,7 +55,7 @@ export default function PlayerPage() {
   const { id } = useParams();
   const [searchParams, setSearchParams] = useSearchParams();
   const navigate = useNavigate();
-  const { movies, saveWatchProgress } = useApp();
+  const { movies, isAdmin, saveWatchProgress } = useApp();
 
   const [movie, setMovie] = useState(null);
   const [similar, setSimilar] = useState([]);
@@ -357,9 +357,11 @@ export default function PlayerPage() {
                 <ExternalLink size={15} />
                 Watch on YouTube
               </a>
-              <Link to="/manage" className="btn-secondary">
-                Edit YouTube Link
-              </Link>
+              {isAdmin && (
+                <Link to="/manage" className="btn-secondary">
+                  Edit YouTube Link
+                </Link>
+              )}
             </div>
           </div>
         )}

@@ -5,13 +5,68 @@ import {
   removeFromUserMyList,
   getUserProgress,
   saveUserProgress,
+  syncUserProfile,
+  getAllUsers,
+  updateUserRole,
 } from '../services/movieStore.js';
+import { attachUser, requireAdmin } from '../middleware/auth.js';
 
 const router = express.Router();
 
 function sanitizeUserId(raw) {
   return String(raw || 'guest-user').replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 64) || 'guest-user';
 }
+
+// POST /api/user/sync — sync signed-in profile & return role (admin | user)
+router.post('/sync', attachUser, async (req, res, next) => {
+  try {
+    const uid = sanitizeUserId(req.user?.uid || req.body?.uid);
+    if (!uid || uid === 'guest-user') {
+      return res.status(400).json({ error: 'Valid signed-in user uid is required.' });
+    }
+    const profile = await syncUserProfile({
+      uid,
+      email: req.user?.email || req.body?.email || '',
+      displayName: req.body?.displayName || req.user?.displayName || '',
+      photoURL: req.body?.photoURL || req.user?.photoURL || '',
+      provider: req.body?.provider || '',
+    });
+    res.json({ user: profile });
+  } catch (err) {
+    next(err);
+  }
+});
+
+// GET /api/user/list — Admin only: list all registered users and their roles
+router.get('/list', requireAdmin, async (_req, res, next) => {
+  try {
+    const users = await getAllUsers();
+    res.json({ users });
+  } catch (err) {
+    next(err);
+  }
+});
+
+// PATCH /api/user/:targetUid/role — Admin only: change a user's role
+router.patch('/:targetUid/role', requireAdmin, async (req, res, next) => {
+  try {
+    const targetUid = sanitizeUserId(req.params.targetUid);
+    const { role } = req.body || {};
+    if (!['admin', 'user'].includes(role)) {
+      return res.status(400).json({ error: 'Invalid role. Use "admin" or "user".' });
+    }
+    if (targetUid === req.user.uid && role !== 'admin') {
+      return res.status(400).json({ error: 'You cannot remove your own admin access.' });
+    }
+    const updated = await updateUserRole(targetUid, role);
+    if (!updated) {
+      return res.status(404).json({ error: 'User not found.' });
+    }
+    res.json({ user: updated });
+  } catch (err) {
+    next(err);
+  }
+});
 
 // GET /api/user/:userId/mylist
 router.get('/:userId/mylist', async (req, res, next) => {

@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Mail, X } from 'lucide-react';
+import { X } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { AppLogo } from './BrandLogo';
 import './AuthModal.css';
@@ -30,23 +30,20 @@ const messages = {
   'auth/account-exists-with-different-credential': 'Use the sign-in method you originally used for this email.',
   'auth/operation-not-allowed': 'This sign-in method is unavailable. Try another option.',
   'auth/unauthorized-domain': 'Sign-in is unavailable on this domain.',
-  'auth/invalid-credential': 'Check your email and password and try again.',
-  'auth/email-already-in-use': 'This email already has an account. Try signing in.',
-  'auth/weak-password': 'Choose a stronger password and try again.',
   'auth/network-request-failed': 'Check your connection and try again.',
 };
 
 export default function AuthModal({ isLoginPage }) {
   const {
-    setAuthModalOpen, isFirebaseClientConfigured, socialSignInEnabled,
-    signInWithEmail, signUpWithEmail, signInWithGoogle, signInWithFacebook,
+    setAuthModalOpen,
+    socialSignInEnabled,
+    signInWithGoogle,
+    signInWithFacebook,
   } = useApp();
   const navigate = useNavigate();
   const dialog = useRef(null);
-  const [mode, setMode] = useState('providers');
   const [pending, setPending] = useState('');
   const [error, setError] = useState('');
-  const signingUp = mode === 'signup';
 
   useEffect(() => {
     const element = dialog.current;
@@ -57,11 +54,6 @@ export default function AuthModal({ isLoginPage }) {
   const finish = (destination) => {
     setAuthModalOpen(false);
     if (isLoginPage) navigate(destination, { replace: true });
-  };
-
-  const switchMode = (next) => {
-    setError('');
-    setMode(next);
   };
 
   const authenticate = async (method, action) => {
@@ -80,16 +72,6 @@ export default function AuthModal({ isLoginPage }) {
     }
   };
 
-  const submitEmail = (event) => {
-    event.preventDefault();
-    const data = new FormData(event.currentTarget);
-    const email = data.get('email').trim();
-    const password = data.get('password');
-    authenticate('Email', () => signingUp
-      ? signUpWithEmail(email, password, data.get('name').trim())
-      : signInWithEmail(email, password));
-  };
-
   return (
     <dialog
       ref={dialog}
@@ -105,64 +87,29 @@ export default function AuthModal({ isLoginPage }) {
             <X size={18} />
           </button>
         </header>
-        <h2 id="auth-title">{signingUp ? 'Create your account' : 'Sign in to TOSMERL'}</h2>
-        {mode === 'providers' ? (
-          <>
-            <p className="auth-subtitle">Save your list and pick up where you left off.</p>
-            <div className="auth-options" aria-busy={Boolean(pending)}>
-              <button className="auth-option auth-google" disabled={!socialSignInEnabled || !!pending}
-                onClick={() => authenticate('Google', signInWithGoogle)}>
-                <GoogleIcon />
-                {pending === 'Google' ? 'Connecting to Google…' : 'Continue with Google'}
-              </button>
-              <button className="auth-option auth-facebook" disabled={!socialSignInEnabled || !!pending}
-                onClick={() => authenticate('Facebook', signInWithFacebook)}>
-                <FacebookIcon />
-                {pending === 'Facebook' ? 'Connecting to Facebook…' : 'Continue with Facebook'}
-              </button>
-              <button className="auth-option auth-email" disabled={!isFirebaseClientConfigured || !!pending}
-                onClick={() => switchMode('signin')}>
-                <Mail size={19} /> Continue with email
-              </button>
-            </div>
-            {!socialSignInEnabled && (
-              <p className="auth-notice" role="status">
-                {isFirebaseClientConfigured
-                  ? 'Google and Facebook sign-in are unavailable. You can use email instead.'
-                  : 'Sign-in isn’t set up yet. You can still watch as a guest.'}
-              </p>
-            )}
-          </>
-        ) : (
-          <form className="auth-form" onSubmit={submitEmail}>
-            {signingUp && (
-              <label>
-                <span className="form-label">Display name</span>
-                <input className="form-input" name="name" autoComplete="name" required />
-              </label>
-            )}
-            <label>
-              <span className="form-label">Email</span>
-              <input className="form-input" name="email" type="email" autoComplete="email" required />
-            </label>
-            <label>
-              <span className="form-label">Password</span>
-              <input className="form-input" name="password" type="password"
-                autoComplete={signingUp ? 'new-password' : 'current-password'} required />
-            </label>
-            <button className="btn-primary" disabled={!!pending}>
-              {pending ? 'Please wait…' : signingUp ? 'Create account' : 'Sign in'}
-            </button>
-            <button type="button" className="auth-switch" disabled={!!pending}
-              onClick={() => switchMode(signingUp ? 'signin' : 'signup')}>
-              {signingUp ? 'Sign in with an existing account' : 'Create an account'}
-            </button>
-          </form>
+        <h2 id="auth-title">Sign in to TOSMERL</h2>
+        <p className="auth-subtitle">Save your list and pick up where you left off.</p>
+        <div className="auth-options" aria-busy={Boolean(pending)}>
+          <button className="auth-option auth-google" disabled={!socialSignInEnabled || !!pending}
+            onClick={() => authenticate('Google', signInWithGoogle)}>
+            <GoogleIcon />
+            {pending === 'Google' ? 'Connecting to Google…' : 'Continue with Google'}
+          </button>
+          <button className="auth-option auth-facebook" disabled={!socialSignInEnabled || !!pending}
+            onClick={() => authenticate('Facebook', signInWithFacebook)}>
+            <FacebookIcon />
+            {pending === 'Facebook' ? 'Connecting to Facebook…' : 'Continue with Facebook'}
+          </button>
+        </div>
+        {!socialSignInEnabled && (
+          <p className="auth-notice" role="status">
+            Google and Facebook sign-in aren’t set up yet. You can still watch as a guest.
+          </p>
         )}
         {error && <p className="form-error" role="alert">{error}</p>}
         <button className="auth-guest-btn" disabled={!!pending}
-          onClick={() => mode === 'providers' ? finish('/home') : switchMode('providers')}>
-          {mode === 'providers' ? 'Continue as Guest' : 'Other sign-in options'}
+          onClick={() => finish('/home')}>
+          Continue as Guest
         </button>
       </div>
     </dialog>
