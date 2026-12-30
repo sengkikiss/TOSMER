@@ -195,7 +195,7 @@ export default function Navbar() {
                       }}
                     >
                       <LogIn size={15} />
-                      <span>Sign In with Firebase</span>
+                      <span>Sign In</span>
                     </button>
                   ) : (
                     <button

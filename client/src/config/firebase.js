@@ -1,5 +1,5 @@
 import { initializeApp, getApps } from 'firebase/app';
-import { getAuth, GoogleAuthProvider } from 'firebase/auth';
+import { getAuth, GoogleAuthProvider, FacebookAuthProvider } from 'firebase/auth';
 
 const firebaseConfig = {
   apiKey: import.meta.env.VITE_FIREBASE_API_KEY || '',
@@ -10,22 +10,27 @@ const firebaseConfig = {
   appId: import.meta.env.VITE_FIREBASE_APP_ID || '',
 };
 
-export const isFirebaseClientConfigured = Boolean(
+const hasConfig = Boolean(
   firebaseConfig.apiKey && firebaseConfig.projectId && firebaseConfig.appId
 );
 
 let app = null;
 let auth = null;
 let googleProvider = null;
+let facebookProvider = null;
 
-if (isFirebaseClientConfigured) {
+if (hasConfig) {
   try {
     app = getApps().length ? getApps()[0] : initializeApp(firebaseConfig);
     auth = getAuth(app);
-    googleProvider = new GoogleAuthProvider();
+    if (firebaseConfig.authDomain) {
+      googleProvider = new GoogleAuthProvider();
+      facebookProvider = new FacebookAuthProvider();
+    }
   } catch (err) {
     console.warn('[Firebase Client] Initialization error:', err.message);
   }
 }
 
-export { app, auth, googleProvider };
+export const isFirebaseClientConfigured = Boolean(auth);
+export { app, auth, googleProvider, facebookProvider };

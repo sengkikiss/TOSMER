@@ -25,7 +25,9 @@ npm run dev
 
 ## Connecting Your Firebase Project
 1. Go to [Firebase Console](https://console.firebase.google.com/) and create a project.
-2. Enable **Firestore Database** and **Authentication** (Email/Password and/or Google).
+2. Enable **Firestore Database** and **Authentication**. Under **Sign-in method**, enable [Google](https://firebase.google.com/docs/auth/web/google-signin) and [Facebook](https://firebase.google.com/docs/auth/web/facebook-login). Enable Email/Password to support email sign-in and registration.
+   - Enter the Facebook App ID and App Secret in the Firebase console. Keep the secret out of the client. Add the OAuth redirect URI shown by Firebase to the valid redirect URIs in Facebook Login settings.
+   - Check that the site domain is listed under Authentication > Settings > Authorized domains. Include `localhost` for local testing.
 3. **Backend (Firestore)**:
    - Project Settings → Service accounts → **Generate new private key**.
    - Save the file as `server/serviceAccountKey.json` (already gitignored).
@@ -33,4 +35,4 @@ npm run dev
    - Restart the server — it will print `Connected to Firebase Firestore` and auto-seed the catalog if empty.
 4. **Frontend (Auth)**:
    - Project Settings → General → Your apps → Add Web App.
-   - Copy `client/.env.example` to `client/.env` and fill in `VITE_FIREBASE_*` values.
+   - Copy `client/.env.example` to `client/.env` and fill in `VITE_FIREBASE_*` values, including `VITE_FIREBASE_AUTH_DOMAIN` for social sign-in. Restart the dev server and select **Get Access** or visit `/login`.

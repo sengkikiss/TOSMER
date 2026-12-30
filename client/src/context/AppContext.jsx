@@ -7,7 +7,7 @@ import {
   signOut,
   updateProfile,
 } from 'firebase/auth';
-import { auth, googleProvider, isFirebaseClientConfigured } from '../config/firebase';
+import { auth, googleProvider, facebookProvider, isFirebaseClientConfigured } from '../config/firebase';
 import { api } from '../services/api';
 
 const AppContext = createContext(null);
@@ -148,7 +148,6 @@ export function AppProvider({ children }) {
   const signInWithEmail = async (email, password) => {
     if (!auth) throw new Error('Firebase Auth is not configured yet. Add VITE_FIREBASE_* keys in client/.env.');
     await signInWithEmailAndPassword(auth, email, password);
-    setAuthModalOpen(false);
     showToast('Signed in successfully', 'success');
   };
 
@@ -158,17 +157,15 @@ export function AppProvider({ children }) {
     if (displayName) {
       await updateProfile(cred.user, { displayName });
     }
-    setAuthModalOpen(false);
     showToast('Account created!', 'success');
   };
 
-  const signInWithGoogle = async () => {
-    if (!auth || !googleProvider) {
+  const signInWithProvider = async (provider, name) => {
+    if (!auth || !provider) {
       throw new Error('Firebase Auth is not configured yet. Add VITE_FIREBASE_* keys in client/.env.');
     }
-    await signInWithPopup(auth, googleProvider);
-    setAuthModalOpen(false);
-    showToast('Signed in with Google', 'success');
+    await signInWithPopup(auth, provider);
+    showToast('Signed in with ' + name, 'success');
   };
 
   const signOutUser = async () => {
@@ -210,7 +207,9 @@ export function AppProvider({ children }) {
         saveWatchProgress,
         signInWithEmail,
         signUpWithEmail,
-        signInWithGoogle,
+        socialSignInEnabled: Boolean(googleProvider && facebookProvider),
+        signInWithGoogle: () => signInWithProvider(googleProvider, 'Google'),
+        signInWithFacebook: () => signInWithProvider(facebookProvider, 'Facebook'),
         signOutUser,
         showToast,
       }}

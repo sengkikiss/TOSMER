@@ -6,7 +6,7 @@ import { useApp } from '../context/AppContext';
 import './LandingPage.css';
 
 export default function LandingPage() {
-  const { movies, setAuthModalOpen } = useApp();
+  const { movies } = useApp();
 
   const pick = (id) => movies.find((m) => m.id === id);
 
@@ -35,13 +35,9 @@ export default function LandingPage() {
         <Link to="/home" aria-label="TOSMERL Home">
           <LandingLogo />
         </Link>
-        <button
-          type="button"
-          className="landing-access-btn"
-          onClick={() => setAuthModalOpen(true)}
-        >
+        <Link to="/login" className="landing-access-btn">
           GET ACCESS
-        </button>
+        </Link>
       </header>
 
       <section className="landing-hero">
