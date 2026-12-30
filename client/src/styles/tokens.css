@@ -224,8 +224,9 @@ img {
   justify-content: center;
   gap: 12px;
   padding: 0 32px;
-  height: 54px;
-  border-radius: var(--radius-16);
+  height: 56px;
+  min-width: 188px;
+  border-radius: 14px;
   background: var(--color-landing-pink);
   color: #ffffff;
   font-size: 18px;
@@ -244,9 +245,10 @@ img {
   align-items: center;
   justify-content: center;
   gap: 12px;
-  padding: 0 28px;
-  height: 54px;
-  border-radius: var(--radius-16);
+  padding: 0 32px;
+  height: 56px;
+  min-width: 172px;
+  border-radius: 14px;
   background: rgba(10, 10, 15, 0.4);
   border: 1.5px solid rgba(255, 0, 110, 0.45);
   color: var(--color-landing-pink);
